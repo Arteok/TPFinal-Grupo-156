@@ -1,285 +1,89 @@
-# Arquitectura del sistema
+# Gestión de turnos · Consultorio podológico
 
-**Proyecto:** Sistema web de gestión de turnos para un consultorio podológico independiente  
-**Grupo:** 155 — Ludueña / Mariasch  
-**Tutor:** Sergio Andrés Antonini
+Proyecto académico del **Grupo 155**: **Pablo Mariasch y Bruno Ludueña**. Tutor: **Sergio Andrés Antonini**.
 
-## Arquitectura general
+Este repositorio **TPFinal-Grupo-156** es la copia independiente de trabajo antes de trasladar cambios al [repositorio original 155](https://github.com/Arteok/TPFinal-Grupo-155).
 
-El sistema utiliza una arquitectura web cliente-servidor compuesta por tres componentes principales:
+## Funcionalidades
 
-- **Frontend:** interfaz utilizada por el paciente y por el profesional.
-- **Backend:** API REST que concentra la lógica de negocio.
-- **Base de datos:** PostgreSQL para la persistencia de la información.
-
-El frontend no accede directamente a la base de datos. Todas las operaciones se realizan mediante la API REST expuesta por el backend.
-
-```mermaid
-flowchart LR
-    P[Paciente] --> F[Frontend]
-    PR[Profesional] --> F
-    F -->|API REST| B[Backend]
-    B --> DB[(PostgreSQL)]
-    B -.->|Recordatorios| W[Servicio de mensajería]
-```
-
-La integración con WhatsApp se considera un servicio externo al sistema principal.
-
-Si la integración automática no resulta viable dentro del plazo del proyecto, se podrán consultar los recordatorios pendientes para realizar su envío manualmente.
-
----
-
-## Backend
-
-El backend se desarrollará con **Java, Spring Boot y Gradle**.
-
-Será responsable de:
-
-- exponer los endpoints de la API REST;
-- autenticar al profesional;
-- gestionar agenda y servicios;
-- gestionar pacientes y turnos;
-- calcular disponibilidad;
-- validar excepciones de agenda;
-- evitar turnos duplicados y solapamientos;
-- calcular la hora de finalización de los turnos;
-- controlar las transiciones de estado;
-- gestionar recordatorios;
-- acceder a PostgreSQL.
-
-### Capas del backend
-
-El backend se organizará por capas para separar responsabilidades.
-
-| Capa | Responsabilidad |
-| --- | --- |
-| Controller | Recibe las solicitudes HTTP y devuelve las respuestas de la API. No contiene reglas de negocio. |
-| Service | Contiene las reglas de negocio y coordina las operaciones del sistema. |
-| Repository | Gestiona el acceso y las consultas a PostgreSQL. |
-| Domain | Contiene las entidades principales y su comportamiento. |
-| DTO | Define los objetos utilizados para la entrada y salida de datos de la API. |
-
-### Relación entre capas
-
-```mermaid
-flowchart TD
-    C[Controller] --> S[Service]
-    C --> DTO[DTO]
-    S --> D[Domain]
-    S --> R[Repository]
-    R --> DB[(PostgreSQL)]
-```
-
-La capa `Controller` recibe las solicitudes de la API y delega las operaciones en `Service`.
-
-`Service` contiene las reglas de negocio y utiliza las entidades del dominio y los repositorios necesarios para realizar las operaciones.
-
-`Repository` se encarga del acceso a PostgreSQL.
-
-Los `DTO` se utilizan para los datos de entrada y salida de la API, evitando exponer directamente las entidades internas del sistema.
-
----
-
-## Frontend
-
-El frontend se desarrollará con **React, TypeScript y Vite**.
-
-La interfaz tendrá dos áreas principales.
-
-### Reserva pública
-
-Permite al paciente reservar un turno sin necesidad de crear una cuenta, iniciar sesión o validar su correo electrónico.
-
-El flujo principal será:
-
-**Servicio → fecha → horario → datos del paciente → confirmación del turno**
-
-El paciente podrá:
-
-- consultar los servicios disponibles;
-- seleccionar un servicio;
-- seleccionar una fecha;
-- consultar horarios disponibles;
-- ingresar nombre, apellido y teléfono;
-- reservar un turno;
-- aceptar opcionalmente recordatorios por WhatsApp.
-
-### Administración
-
-Será utilizada por el profesional y requerirá autenticación.
-
-Permitirá:
-
-- gestionar servicios;
-- configurar días y horarios de atención;
-- registrar excepciones de agenda;
-- consultar pacientes;
-- consultar el historial de turnos;
-- confirmar turnos;
-- cancelar turnos;
-- reprogramar turnos;
-- registrar turnos realizados;
-- registrar ausencias;
-- consultar recordatorios pendientes.
-
----
-
-## Base de datos
-
-La persistencia se realizará mediante **PostgreSQL**.
-
-Las principales entidades son:
-
-- `Profesional`
-- `Agenda`
-- `AgendaConfig`
-- `ExcepcionAgenda`
-- `Servicio`
-- `Paciente`
-- `Turno`
-
-El esquema relacional se encuentra definido en:
-
-[`database/schema.sql`](../database/schema.sql)
-
-También se encuentra representado mediante:
-
-- [`DER_Actualizado.md`](DER_Actualizado.md)
-- [`Diagrama_Clases_Actualizado_V2_Entrega.md`](Diagrama_Clases_Actualizado_V2_Entrega.md)
-- [`### Modelo de Datos (UML).md`](###%20Modelo%20de%20Datos%20%28UML%29.md)
-
----
-
-## Reglas de negocio
-
-Las principales reglas se implementarán en el backend y algunas estarán reforzadas mediante restricciones en PostgreSQL.
-
-Entre ellas se encuentran:
-
-- evitar turnos duplicados;
-- evitar solapamientos entre turnos pendientes o confirmados;
-- respetar los horarios configurados en la agenda;
-- respetar las excepciones de agenda;
-- verificar que el turno completo entre dentro de la franja disponible;
-- calcular la hora de finalización a partir de la duración del servicio;
-- permitir reprogramaciones únicamente para turnos `PENDIENTE` o `CONFIRMADO`;
-- controlar las transiciones permitidas entre estados.
-
-Los estados del turno son:
-
-- `PENDIENTE`
-- `CONFIRMADO`
-- `CANCELADO`
-- `REALIZADO`
-- `AUSENTE`
-
-Las transiciones permitidas son:
-
-- `PENDIENTE` → `CONFIRMADO`, `CANCELADO`
-- `CONFIRMADO` → `REALIZADO`, `AUSENTE`, `CANCELADO`
-
-Los estados `CANCELADO`, `REALIZADO` y `AUSENTE` son terminales.
-
-La base de datos refuerza estas reglas mediante el trigger `trg_turno_transicion_estado`.
-
----
-
-## Manejo de fechas y horarios
-
-Los turnos representan instantes concretos, por lo que sus fechas y horas se almacenan utilizando `TIMESTAMPTZ`.
-
-En Java se representarán mediante `OffsetDateTime`.
-
-Esto se aplica a:
-
-- `Turno.fechaHoraInicio`
-- `Turno.fechaHoraFin`
-- `Turno.fechaCreacion`
-- `Turno.fechaActualizacion`
-- `Paciente.fechaCreacion`
-
-En cambio:
-
-- `AgendaConfig.horaInicio` y `AgendaConfig.horaFin` utilizan `LocalTime`;
-- `ExcepcionAgenda.fechaInicio` y `ExcepcionAgenda.fechaFin` utilizan `LocalDate`.
-
-Esto permite diferenciar los instantes reales de los horarios y fechas locales de atención.
-
----
-
-## Recordatorios
-
-Cada turno permite registrar:
-
-- si el paciente aceptó recibir un recordatorio por WhatsApp;
-- si el recordatorio ya fue enviado.
-
-El backend podrá identificar los turnos próximos que necesiten un recordatorio.
-
-Si se implementa una integración automática, el backend se comunicará con un servicio externo de mensajería.
-
-Como alternativa para el MVP, se podrán mostrar los recordatorios pendientes para realizar el envío manualmente.
-
----
-
-## Despliegue
-
-La arquitectura prevista utiliza:
-
-| Componente | Plataforma |
-| --- | --- |
-| Frontend | Vercel |
-| Backend | Railway |
-| Base de datos PostgreSQL | Railway |
-
-La comunicación general será:
-
-```text
-Paciente / Profesional
-        ↓
-     Frontend
-        ↓
-     API REST
-        ↓
-      Backend
-        ↓
-    PostgreSQL
-```
-
-Las credenciales, conexiones y demás datos sensibles se configurarán mediante variables de entorno y no se almacenarán directamente en el repositorio.
-
----
+Reserva pública sin cuenta: servicio → fecha y horario → datos del paciente → solicitud pendiente. Panel profesional con sesión para administrar agenda, excepciones, servicios, pacientes, turnos e historial. Confirmación, cancelación, reprogramación, realizado y ausente. Mensajes del paciente al panel profesional, avisos manuales por WhatsApp para cambios de turno, recordatorios y cierre periódico de reservas pendientes vencidas.
 
 ## Tecnologías
 
-| Componente | Tecnología |
-| --- | --- |
-| Backend | Java · Spring Boot · Gradle |
-| Frontend | React · TypeScript · Vite |
-| Base de datos | PostgreSQL |
-| Comunicación | API REST |
-| Frontend hosting | Vercel |
-| Backend / PostgreSQL | Railway |
+| Parte | Tecnología |
+|---|---|
+| Backend | Java 21, Spring Boot 3.5.16, Gradle, Spring JDBC y Spring Security |
+| Frontend | React 19, TypeScript, Vite y CSS responsive |
+| Datos | PostgreSQL y migraciones Flyway |
+| Acceso | BCrypt, sesión HttpOnly y CSRF |
+| Entorno | Java, Node.js y PostgreSQL instalados localmente |
 
----
+## Ejecutar en tu PC
 
-## Modelado
+Requisitos: **JDK 21**, **Node.js 22.12+** y **PostgreSQL 17 o compatible** instalados en Windows.
 
-Durante la etapa de diseño se utilizaron herramientas de apoyo para revisar y refinar el modelo del sistema.
+1. Crear la base local `turnos_156` y el usuario `turnos_156`, siguiendo [la guía de ejecución](docs/DESPLIEGUE.md).
+2. Copiar `.env.example` como `.env` y completar `DB_PASSWORD`, `ADMIN_EMAIL` y `ADMIN_PASSWORD` (mínimo 12 caracteres). Estas contraseñas las elegís vos.
+3. Abrir PowerShell en la carpeta del proyecto e iniciar el backend:
 
-Los diagramas se mantienen en formato Mermaid, lo que permite modificarlos como texto y mantenerlos versionados dentro del repositorio.
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File ".\scripts\Iniciar-Backend.ps1"
+```
 
-El proceso realizado se encuentra resumido en:
+4. En otra terminal iniciar el frontend:
 
-[`MODELADO_CON_IA.md`](MODELADO_CON_IA.md)
+```powershell
+cd frontend
+npm ci
+npm run dev
+```
 
----
+Abrir **http://localhost:5173**. API: http://localhost:8080/api. Salud: http://localhost:8080/actuator/health. El botón «Acceso profesional» utiliza las credenciales de `.env`.
 
-## Documentación relacionada
+`DEMO_DATA=true` agrega dos servicios ficticios y franjas de lunes a viernes de 09 a 18 únicamente al iniciar con una base vacía. Para comenzar sin ejemplos usar `false` y configurarlos desde el panel. Cambiar las variables de bootstrap después no cambia un usuario ya creado.
 
-- [`MODULOS.md`](MODULOS.md) — módulos del MVP y reglas de negocio.
-- [`DER_Actualizado.md`](DER_Actualizado.md) — diagrama entidad-relación.
-- [`Diagrama_Clases_Actualizado_V2_Entrega.md`](Diagrama_Clases_Actualizado_V2_Entrega.md) — diagrama de clases.
-- [`### Modelo de Datos (UML).md`](###%20Modelo%20de%20Datos%20%28UML%29.md) — descripción del modelo.
-- [`MODELADO_CON_IA.md`](MODELADO_CON_IA.md) — proceso de revisión y refinamiento del modelo.
-- [`../database/schema.sql`](../database/schema.sql) — esquema PostgreSQL.
+Flyway crea las tablas al arrancar: **no ejecutar `schema.sql` manualmente** sobre la base de la aplicación. La base `turnos_156` es propia de esta copia de trabajo. En Linux/macOS: `bash scripts/iniciar-backend.sh`.
+
+## Pruebas
+
+```powershell
+cd backend
+.\gradlew.bat test
+cd ..\frontend
+npm ci
+npm run build
+```
+
+En Linux/macOS usar `./gradlew test`. Las pruebas usan PostgreSQL temporal real separado de la base de desarrollo. Ver [evidencia](docs/PRUEBAS.md).
+
+## Documentación
+
+- [Incorporar los archivos](LEEME_PRIMERO.md).
+- [Estado actual](docs/ESTADO_ACTUAL.md) y [checklist actualizado](docs/CHECKLIST_ACTUALIZADO.md).
+- [Cambios solicitados y actualización](docs/CAMBIOS_12_NOVIEMBRE.md).
+- [Correcciones de esta revisión](docs/REVISION_FUNCIONAL.md) y [validación en tu PC](docs/VALIDACION_PC.md).
+- [Implementación y límites](docs/IMPLEMENTACION.md).
+- [API](docs/API.md), [ejecución y despliegue](docs/DESPLIEGUE.md) y [pruebas](docs/PRUEBAS.md).
+- [Propuesta](docs/Trabajo%20Final%20IntegradorV2.md), [módulos](docs/MODULOS.md), [arquitectura de diseño](docs/ARQUITECTURA.md).
+- [DER](docs/DER_Actualizado.md), [clases](docs/Diagrama_Clases_Actualizado_V2_Entrega.md), [DDL histórico](database/schema.sql).
+- [Flujo Git](docs/FLUJO_GIT.md), [modelado con IA](docs/MODELADO_CON_IA.md), [IA en implementación](docs/USO_IA_DESARROLLO.md).
+- [Video y defensa](docs/VIDEO_Y_DEFENSA.md).
+- [Backend](backend/README.md) y [frontend](frontend/README.md).
+
+## Entrega y límites
+
+**Despliegue online:** pendiente de crear y verificar en las cuentas del equipo.
+
+**Informe final PDF:** pendiente del cierre y validación del sistema.
+
+**Video final:** pendiente de grabación y publicación por ambos integrantes.
+
+**Validación con la profesional:** pendiente. No se atribuye validación de usuario a las pruebas técnicas.
+
+Los scripts Windows están preparados; falta comprobarlos en el equipo. El workflow de CI está preparado, pero no se afirma que se ejecutó en GitHub.
+
+WhatsApp es manual: abrir el enlace no comprueba entrega. Se contempla una profesional y una agenda, reservas hasta 180 días, inicios cada 30 minutos, búsqueda de hasta 200 pacientes e historial de hasta 500 turnos por paciente. No hay recuperación de contraseña ni auditoría completa. El historial usa los datos actuales de pacientes y servicios.
+
+## Fuera del alcance del MVP
+
+Pagos online, facturación electrónica, historia clínica integral, aplicaciones móviles nativas, múltiples consultorios, cuentas de pacientes, login con Google para pacientes, descuentos, múltiples servicios por reserva y corrimiento automático de turnos por cancelación.

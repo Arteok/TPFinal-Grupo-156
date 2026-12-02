@@ -146,7 +146,7 @@ También se encuentra representado mediante:
 
 - [`DER_Actualizado.md`](DER_Actualizado.md)
 - [`Diagrama_Clases_Actualizado_V2_Entrega.md`](Diagrama_Clases_Actualizado_V2_Entrega.md)
-- [`### Modelo de Datos (UML).md`](###%20Modelo%20de%20Datos%20%28UML%29.md)
+- [`### Modelo de Datos (UML).md`](./%23%23%23%20Modelo%20de%20Datos%20%28UML%29.md)
 
 ---
 
@@ -280,6 +280,6 @@ El proceso realizado se encuentra resumido en:
 - [`MODULOS.md`](MODULOS.md) — módulos del MVP y reglas de negocio.
 - [`DER_Actualizado.md`](DER_Actualizado.md) — diagrama entidad-relación.
 - [`Diagrama_Clases_Actualizado_V2_Entrega.md`](Diagrama_Clases_Actualizado_V2_Entrega.md) — diagrama de clases.
-- [`### Modelo de Datos (UML).md`](###%20Modelo%20de%20Datos%20%28UML%29.md) — descripción del modelo.
+- [`### Modelo de Datos (UML).md`](./%23%23%23%20Modelo%20de%20Datos%20%28UML%29.md) — descripción del modelo.
 - [`MODELADO_CON_IA.md`](MODELADO_CON_IA.md) — proceso de revisión y refinamiento del modelo.
 - [`../database/schema.sql`](../database/schema.sql) — esquema PostgreSQL.

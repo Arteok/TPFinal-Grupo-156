@@ -1,0 +1,14 @@
+{
+  "checks": [
+    "Marca y acceso profesional visibles; pie sin texto horario",
+    "Mensaje público: error de teléfono y guardado real en PostgreSQL",
+    "Reserva real con horarios cada 30 minutos",
+    "Contacto posterior a reserva con referencia precargada",
+    "Bandeja privada: texto seguro, enlace WhatsApp y lectura persistente",
+    "Confirmación abre aviso y lo conserva pendiente al salir",
+    "Reprogramación reemplaza aviso; envío manual guardado y recuperable",
+    "Cancelación conserva estado y ofrece aviso correcto"
+  ],
+  "environment": "React Testing Library + JSDOM + API Spring Boot + PostgreSQL real temporal",
+  "whatsapp": "Sólo se inspeccionaron enlaces; no se enviaron mensajes reales."
+}

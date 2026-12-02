@@ -1,0 +1,30 @@
+{
+  "fecha": "2026-11-13",
+  "checks": [
+    "Servicios reales cargados desde la API",
+    "Vista móvil de 390 px sin desborde horizontal",
+    "Teléfono inválido rechazado sin perder los datos",
+    "Reserva pública completa y estado pendiente",
+    "Sesión/CSRF y confirmación de turno",
+    "Sesión y datos conservados al recargar",
+    "Reprogramación conservando confirmado",
+    "Alta administrativa de paciente",
+    "Alta administrativa de servicio",
+    "Edición de duración y precio con centavos",
+    "Desactivar servicio lo retira de la reserva pública",
+    "Baja lógica del paciente conservando su registro",
+    "Paciente inactivo excluido del alta de turnos",
+    "Búsqueda encuentra pacientes fuera de los primeros 200",
+    "Alta de turno desde el panel profesional",
+    "Cancelación desde la interfaz y acciones de estado terminal",
+    "Historial de paciente y cierre accesible de la ventana",
+    "Registrar excepción conserva horarios aún sin guardar",
+    "Eliminar excepción conserva horarios aún sin guardar",
+    "Guardar horarios confirma los cambios pendientes",
+    "Conflicto de excepción con turno existente explicado en pantalla",
+    "Recordatorio confirmado con aceptación",
+    "Marcado manual de envío",
+    "Cierre de sesión",
+    "Sin errores JavaScript"
+  ]
+}
